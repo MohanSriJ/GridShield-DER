@@ -575,14 +575,18 @@ app.post('/api/portal/privacy', (req: AuthedRequest, res) => {
   res.json({ privacy, snapshot: gridEngine.getSnapshot(req.user) });
 });
 
-const distDir = path.resolve(process.cwd(), 'dist');
-if (fs.existsSync(distDir)) {
-  app.use(express.static(distDir));
-  app.get('/{*splat}', (_req, res) => {
-    res.sendFile(path.join(distDir, 'index.html'));
+if (!process.env.VERCEL) {
+  const distDir = path.resolve(process.cwd(), 'dist');
+  if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir));
+    app.get('/{*splat}', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, () => {
+    console.log(`GridShield-DER API server listening on http://localhost:${PORT}`);
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`GridShield-DER API server listening on http://localhost:${PORT}`);
-});
+export default app;
