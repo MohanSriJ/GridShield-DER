@@ -2,11 +2,14 @@
 
 **Zero-Trust Cyber-Physical Defence & Distribution Grid Operations Platform**
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-grid--shield--der.vercel.app-99EA48?style=flat-square&logo=vercel&logoColor=0A0B0E)](https://grid-shield-der.vercel.app/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![Express](https://img.shields.io/badge/Express-5-0A0B0E?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Environment](https://img.shields.io/badge/Environment-Simulation_%2F_Demo-99EA48?style=flat-square)](#engineering-safety--simulation-boundaries)
+
+**Live Demo:** https://grid-shield-der.vercel.app/
 
 GRIDSHIELD-DER is an enterprise distribution-grid monitoring, zero-trust command verification, and cybersecurity operations platform designed to protect **Distributed Energy Resources (DERs)**—including EV chargers, home batteries, rooftop solar PV inverters, and heat pumps—from coordinated malicious setpoint and command manipulation.
 
