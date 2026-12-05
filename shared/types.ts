@@ -1,4 +1,4 @@
-export type UserRole = 'OBSERVER' | 'LEVEL_2' | 'LEVEL_3';
+export type UserRole = 'OBSERVER' | 'CUSTOMER' | 'LEVEL_2' | 'LEVEL_3';
 
 export interface OperatorUser {
   id: string;
@@ -525,4 +525,130 @@ export interface PlatformSnapshot {
   simulation: SimulationState;
   auditLogs: AuditLogEntry[];
   notifications: SystemNotification[];
+  customerPortal: CustomerPortalSnapshot;
 }
+
+export type CustomerDeviceCategory =
+  | 'EV_CHARGER'
+  | 'SOLAR_INVERTER'
+  | 'HOME_BATTERY'
+  | 'HEAT_PUMP';
+
+export interface CustomerDevice {
+  id: string;
+  linkedGridAssetId: string;
+  name: string;
+  model: string;
+  category: CustomerDeviceCategory;
+  ratingLabel: string;
+  physicalHealthScore: number;
+  physicalHealthStatus: 'HEALTHY' | 'ATTENTION_REQUIRED';
+  cyberSecurityStatus: 'PROTECTED' | 'ATTENTION_REQUIRED' | 'COMMAND_BLOCKED';
+  edgeGuardActive: boolean;
+  commandsVerified: boolean;
+  rateLimitingActive: boolean;
+  authWorking: boolean;
+  firmwareUpToDate: boolean;
+  communicationStatus: 'CONNECTED' | 'INTERMITTENT' | 'DISCONNECTED';
+  lastUpdated: string;
+  metrics: Record<string, string>;
+  anomalies: string[];
+  maintenanceRecommendations: string[];
+  history: Array<{ timestamp: string; event: string; outcome: string }>;
+  telemetrySeries: Array<{ label: string; value: number; baseline: number }>;
+}
+
+export interface CustomerSecurityEvent {
+  id: string;
+  event: string;
+  device: string;
+  deviceId: string;
+  status: 'Blocked' | 'Passed' | 'Investigating';
+  timestamp: string;
+  plainSummary: string;
+}
+
+export interface CustomerAlert {
+  id: string;
+  category:
+    | 'Device health'
+    | 'Security'
+    | 'Connectivity'
+    | 'Maintenance'
+    | 'Energy'
+    | 'Protection';
+  title: string;
+  message: string;
+  deviceId: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH';
+  timestamp: string;
+  read: boolean;
+  linkedIncidentId?: string;
+}
+
+export interface CustomerEnergyPoint {
+  label: string;
+  consumptionKwh: number;
+  generationKwh: number;
+  batteryNetKwh: number;
+  evChargingKwh: number;
+  estimatedCostEur: number;
+}
+
+export interface TraceabilityStage {
+  level: 'LEVEL_1' | 'LEVEL_2' | 'LEVEL_3';
+  title: string;
+  status: 'PENDING' | 'ACTIVE' | 'DONE';
+  summary: string;
+  timestamp?: string;
+}
+
+export interface CustomerPortalSnapshot {
+  homeownerName: string;
+  homeLocation: string;
+  feederLabel: string;
+  overallProtectionStatus: 'PROTECTED' | 'ATTENTION_REQUIRED';
+  overallHealthScore: number;
+  monthlySavingsEur: number;
+  currentConsumptionKw: number;
+  currentGenerationKw: number;
+  rewards: {
+    monthlyBenefitEur: number;
+    participationScore: number;
+    maxScore: number;
+    tierLabel: string;
+    isProposedProgramme: true;
+    checklist: Array<{ label: string; completed: boolean }>;
+  };
+  devices: CustomerDevice[];
+  securityEvents: CustomerSecurityEvent[];
+  alerts: CustomerAlert[];
+  notificationPrefs: {
+    deviceHealth: boolean;
+    security: boolean;
+    connectivity: boolean;
+    maintenance: boolean;
+    energy: boolean;
+    protection: boolean;
+  };
+  privacy: {
+    shareAggregatedTelemetry: boolean;
+    shareFlexibilitySignals: boolean;
+    localProcessingOnly: boolean;
+    anonymizedDsoFeed: boolean;
+    retentionDays: number;
+    consentHistory: Array<{ timestamp: string; action: string; detail: string }>;
+  };
+  energyAnalytics: {
+    daily: CustomerEnergyPoint[];
+    weekly: CustomerEnergyPoint[];
+    monthly: CustomerEnergyPoint[];
+  };
+  traceability: {
+    activeIncidentId: string | null;
+    activeCommandId: string | null;
+    summary: string;
+    stages: TraceabilityStage[];
+  };
+}
+

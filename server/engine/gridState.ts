@@ -2,6 +2,11 @@ import type {
   AssetType,
   AuditLogEntry,
   CommandRequest,
+  CustomerAlert,
+  CustomerDevice,
+  CustomerDeviceCategory,
+  CustomerPortalSnapshot,
+  CustomerSecurityEvent,
   DerAsset,
   FeederId,
   FeederInfo,
@@ -925,6 +930,333 @@ const SCENARIO_META: Record<
   },
 };
 
+function createInitialCustomerPortal(): CustomerPortalSnapshot {
+  const devices: CustomerDevice[] = [
+    {
+      id: 'EV-001',
+      linkedGridAssetId: 'EV-0001',
+      name: 'EV Charger',
+      model: 'Wallbox Pulsar Pro 7.2',
+      category: 'EV_CHARGER',
+      ratingLabel: '7.2 kW',
+      physicalHealthScore: 99,
+      physicalHealthStatus: 'HEALTHY',
+      cyberSecurityStatus: 'PROTECTED',
+      edgeGuardActive: true,
+      commandsVerified: true,
+      rateLimitingActive: true,
+      authWorking: true,
+      firmwareUpToDate: true,
+      communicationStatus: 'CONNECTED',
+      lastUpdated: isoNow(),
+      metrics: {
+        'Charging rate': '7.0 kW',
+        'Requested rate': '7.0 kW',
+        'Max safe limit': '7.2 kW',
+        'Ramp rate limit': '0.5 kW/s',
+        'Session energy': '18.4 kWh',
+        'Ready by': '06:15 CET',
+      },
+      anomalies: [],
+      maintenanceRecommendations: ['Next routine plug & cable check in 90 days'],
+      history: [
+        { timestamp: isoOffset(-3600), event: 'Evening smart charging started', outcome: 'Normal (7.0 kW)' },
+        { timestamp: isoOffset(-1800), event: 'Automated GridShield safety check', outcome: 'Passed' },
+      ],
+      telemetrySeries: [
+        { label: '16:00', value: 0.2, baseline: 0.2 },
+        { label: '17:00', value: 3.6, baseline: 3.6 },
+        { label: '18:00', value: 7.0, baseline: 7.0 },
+        { label: '19:00', value: 7.0, baseline: 7.0 },
+        { label: '20:00', value: 7.0, baseline: 7.0 },
+        { label: '21:00', value: 7.0, baseline: 7.0 },
+      ],
+    },
+    {
+      id: 'SOL-002',
+      linkedGridAssetId: 'PV-2001',
+      name: 'Solar Inverter',
+      model: 'SMA Sunny Boy 5.0',
+      category: 'SOLAR_INVERTER',
+      ratingLabel: '5 kW',
+      physicalHealthScore: 99,
+      physicalHealthStatus: 'HEALTHY',
+      cyberSecurityStatus: 'PROTECTED',
+      edgeGuardActive: true,
+      commandsVerified: true,
+      rateLimitingActive: true,
+      authWorking: true,
+      firmwareUpToDate: true,
+      communicationStatus: 'CONNECTED',
+      lastUpdated: isoNow(),
+      metrics: {
+        'Current generation': '3.8 kW',
+        'Daily yield': '21.6 kWh',
+        'Grid sync stability': '50.02 Hz (Steady)',
+        'Inverter efficiency': '97.8%',
+        'Home self-use': '84%',
+      },
+      anomalies: [],
+      maintenanceRecommendations: ['Annual panel surface inspection scheduled for spring'],
+      history: [
+        { timestamp: isoOffset(-7200), event: 'Peak midday generation recorded', outcome: '4.7 kW Clean Export' },
+        { timestamp: isoOffset(-1200), event: 'Grid frequency safety check', outcome: 'Protected' },
+      ],
+      telemetrySeries: [
+        { label: '10:00', value: 2.8, baseline: 2.7 },
+        { label: '12:00', value: 4.7, baseline: 4.5 },
+        { label: '14:00', value: 4.3, baseline: 4.2 },
+        { label: '16:00', value: 3.8, baseline: 3.6 },
+        { label: '18:00', value: 1.4, baseline: 1.5 },
+        { label: '20:00', value: 0.0, baseline: 0.0 },
+      ],
+    },
+    {
+      id: 'BAT-003',
+      linkedGridAssetId: 'BAT-3001',
+      name: 'Home Battery',
+      model: 'sonnenBatterie 10',
+      category: 'HOME_BATTERY',
+      ratingLabel: '10 kWh',
+      physicalHealthScore: 94,
+      physicalHealthStatus: 'ATTENTION_REQUIRED',
+      cyberSecurityStatus: 'PROTECTED',
+      edgeGuardActive: true,
+      commandsVerified: true,
+      rateLimitingActive: true,
+      authWorking: true,
+      firmwareUpToDate: true,
+      communicationStatus: 'CONNECTED',
+      lastUpdated: isoNow(),
+      metrics: {
+        'State of charge': '78%',
+        'Charge / discharge': '+1.4 kW charging',
+        'Battery cell health': '94% Capacity',
+        'Cabinet temperature': '31.4 °C (Warm)',
+        'Completed cycles': '312',
+      },
+      anomalies: [
+        'Mild airflow warmth notice (+3.2 °C above typical idle) — cybersecurity protection unaffected.',
+      ],
+      maintenanceRecommendations: [
+        'Keep 15 cm clearance around battery cooling intake filter in utility room.',
+      ],
+      history: [
+        { timestamp: isoOffset(-5400), event: 'Solar surplus charging started', outcome: 'Charging cleanly' },
+        { timestamp: isoOffset(-900), event: 'Warm airflow advisory logged', outcome: 'Routine check suggested' },
+      ],
+      telemetrySeries: [
+        { label: '16:00', value: 58, baseline: 55 },
+        { label: '17:00', value: 64, baseline: 62 },
+        { label: '18:00', value: 70, baseline: 68 },
+        { label: '19:00', value: 74, baseline: 72 },
+        { label: '20:00', value: 76, baseline: 75 },
+        { label: '21:00', value: 78, baseline: 76 },
+      ],
+    },
+    {
+      id: 'HP-004',
+      linkedGridAssetId: 'HP-4001',
+      name: 'Heat Pump',
+      model: 'Vaillant aroTHERM plus',
+      category: 'HEAT_PUMP',
+      ratingLabel: '6 kW',
+      physicalHealthScore: 99,
+      physicalHealthStatus: 'HEALTHY',
+      cyberSecurityStatus: 'PROTECTED',
+      edgeGuardActive: true,
+      commandsVerified: true,
+      rateLimitingActive: true,
+      authWorking: true,
+      firmwareUpToDate: true,
+      communicationStatus: 'CONNECTED',
+      lastUpdated: isoNow(),
+      metrics: {
+        'Compressor state': 'Low modulation',
+        'Thermal output': '3.0 kW',
+        'Electrical draw': '0.9 kW',
+        'Hot water target': '48 °C',
+        'Heating efficiency': '3.35 COP',
+      },
+      anomalies: [],
+      maintenanceRecommendations: ['Outdoor coil & condensate tray check in 60 days'],
+      history: [
+        { timestamp: isoOffset(-4200), event: 'Evening comfort curve active', outcome: 'Optimal' },
+        { timestamp: isoOffset(-600), event: 'Signed utility tariff update verified', outcome: 'Verified' },
+      ],
+      telemetrySeries: [
+        { label: '16:00', value: 1.1, baseline: 1.2 },
+        { label: '17:00', value: 1.0, baseline: 1.1 },
+        { label: '18:00', value: 0.9, baseline: 1.0 },
+        { label: '19:00', value: 0.9, baseline: 1.0 },
+        { label: '20:00', value: 0.9, baseline: 0.9 },
+        { label: '21:00', value: 0.9, baseline: 0.9 },
+      ],
+    },
+  ];
+
+  const securityEvents: CustomerSecurityEvent[] = [
+    {
+      id: 'CSE-101',
+      event: 'Evening EV smart-charging command verified',
+      device: 'EV Charger (EV-001)',
+      deviceId: 'EV-001',
+      status: 'Passed',
+      timestamp: isoOffset(-2400),
+      plainSummary: 'Verified your scheduled tariff window and safe 7.0 kW charging limit.',
+    },
+    {
+      id: 'CSE-102',
+      event: 'Unusual off-schedule power spike request blocked',
+      device: 'EV Charger (EV-001)',
+      deviceId: 'EV-001',
+      status: 'Blocked',
+      timestamp: isoOffset(-10800),
+      plainSummary: 'GridShield stopped an unverified external command from raising charging speed abruptly.',
+    },
+    {
+      id: 'CSE-103',
+      event: 'Solar inverter grid-support profile confirmed',
+      device: 'Solar Inverter (SOL-002)',
+      deviceId: 'SOL-002',
+      status: 'Passed',
+      timestamp: isoOffset(-18000),
+      plainSummary: 'Confirmed authentic E.ON grid stability settings.',
+    },
+  ];
+
+  const alerts: CustomerAlert[] = [
+    {
+      id: 'CAL-1',
+      category: 'Maintenance',
+      title: 'Home Battery Airflow Check Suggested',
+      message:
+        'BAT-003 cabinet temperature is slightly warm (31.4 °C). Your battery remains safe and cyber-protected; check filter airflow when convenient.',
+      deviceId: 'BAT-003',
+      severity: 'LOW',
+      timestamp: isoOffset(-900),
+      read: false,
+    },
+    {
+      id: 'CAL-2',
+      category: 'Protection',
+      title: 'GridShield Edge Protection Verified',
+      message: 'All 4 home energy devices passed hourly command verification and ramp-safety checks.',
+      deviceId: 'EV-001',
+      severity: 'LOW',
+      timestamp: isoOffset(-3600),
+      read: true,
+    },
+  ];
+
+  return {
+    homeownerName: 'Hannah Lindner',
+    homeLocation: 'Essen-Nord Smart Home',
+    feederLabel: 'Essen-Nord Hub · Feeder FDR-NORTH',
+    overallProtectionStatus: 'PROTECTED',
+    overallHealthScore: 98,
+    monthlySavingsEur: 24.5,
+    currentConsumptionKw: 9.3,
+    currentGenerationKw: 3.8,
+    rewards: {
+      monthlyBenefitEur: 18.5,
+      participationScore: 850,
+      maxScore: 1000,
+      tierLabel: 'Resilient Home Tier (Proposed)',
+      isProposedProgramme: true,
+      checklist: [
+        { label: 'Edge Guard active on all home devices', completed: true },
+        { label: 'Firmware & identity certificates verified', completed: true },
+        { label: 'Safe EV ramp-rate protection enabled', completed: true },
+        { label: 'Flexible off-peak tariff opt-in active', completed: true },
+      ],
+    },
+    devices,
+    securityEvents,
+    alerts,
+    notificationPrefs: {
+      deviceHealth: true,
+      security: true,
+      connectivity: true,
+      maintenance: true,
+      energy: false,
+      protection: true,
+    },
+    privacy: {
+      shareAggregatedTelemetry: true,
+      shareFlexibilitySignals: true,
+      localProcessingOnly: true,
+      anonymizedDsoFeed: true,
+      retentionDays: 30,
+      consentHistory: [
+        {
+          timestamp: isoOffset(-86400 * 14),
+          action: 'Portal Enrolled',
+          detail: 'Enabled GridShield local Edge Protection for 4 home devices.',
+        },
+        {
+          timestamp: isoOffset(-86400 * 3),
+          action: 'Privacy Minimisation Confirmed',
+          detail: 'Set grid operator feed to anonymized substation telemetry only.',
+        },
+      ],
+    },
+    energyAnalytics: {
+      daily: [
+        { label: '00:00', consumptionKwh: 1.4, generationKwh: 0.0, batteryNetKwh: -0.9, evChargingKwh: 0.5, estimatedCostEur: 0.34 },
+        { label: '04:00', consumptionKwh: 2.1, generationKwh: 0.0, batteryNetKwh: -0.6, evChargingKwh: 1.2, estimatedCostEur: 0.42 },
+        { label: '08:00', consumptionKwh: 2.6, generationKwh: 1.4, batteryNetKwh: 0.2, evChargingKwh: 0.4, estimatedCostEur: 0.38 },
+        { label: '12:00', consumptionKwh: 2.2, generationKwh: 4.7, batteryNetKwh: 1.9, evChargingKwh: 0.0, estimatedCostEur: 0.09 },
+        { label: '16:00', consumptionKwh: 3.1, generationKwh: 3.6, batteryNetKwh: 1.4, evChargingKwh: 0.8, estimatedCostEur: 0.16 },
+        { label: '20:00', consumptionKwh: 5.8, generationKwh: 0.2, batteryNetKwh: -1.1, evChargingKwh: 4.1, estimatedCostEur: 1.05 },
+      ],
+      weekly: [
+        { label: 'Mon', consumptionKwh: 19.2, generationKwh: 18.4, batteryNetKwh: 4.1, evChargingKwh: 8.4, estimatedCostEur: 2.15 },
+        { label: 'Tue', consumptionKwh: 22.8, generationKwh: 20.1, batteryNetKwh: 4.8, evChargingKwh: 11.2, estimatedCostEur: 2.48 },
+        { label: 'Wed', consumptionKwh: 18.4, generationKwh: 21.6, batteryNetKwh: 5.4, evChargingKwh: 6.9, estimatedCostEur: 1.72 },
+        { label: 'Thu', consumptionKwh: 24.5, generationKwh: 19.0, batteryNetKwh: 4.6, evChargingKwh: 13.0, estimatedCostEur: 2.86 },
+        { label: 'Fri', consumptionKwh: 21.1, generationKwh: 22.3, batteryNetKwh: 5.8, evChargingKwh: 9.8, estimatedCostEur: 1.94 },
+        { label: 'Sat', consumptionKwh: 26.4, generationKwh: 24.0, batteryNetKwh: 6.2, evChargingKwh: 14.5, estimatedCostEur: 2.61 },
+        { label: 'Sun', consumptionKwh: 17.8, generationKwh: 21.8, batteryNetKwh: 5.9, evChargingKwh: 7.2, estimatedCostEur: 1.54 },
+      ],
+      monthly: [
+        { label: 'Week 1', consumptionKwh: 148, generationKwh: 142, batteryNetKwh: 34, evChargingKwh: 68, estimatedCostEur: 14.9 },
+        { label: 'Week 2', consumptionKwh: 156, generationKwh: 149, batteryNetKwh: 37, evChargingKwh: 74, estimatedCostEur: 15.8 },
+        { label: 'Week 3', consumptionKwh: 142, generationKwh: 155, batteryNetKwh: 39, evChargingKwh: 61, estimatedCostEur: 13.2 },
+        { label: 'Week 4', consumptionKwh: 151, generationKwh: 147, batteryNetKwh: 36, evChargingKwh: 71, estimatedCostEur: 14.6 },
+      ],
+    },
+    traceability: {
+      activeIncidentId: null,
+      activeCommandId: null,
+      summary: 'All 4 home devices are synced cleanly with Essen-Nord Substation (SUB-ESSEN-01). No active anomalies.',
+      stages: [
+        {
+          level: 'LEVEL_1',
+          title: 'Level 1 · Home Edge Guard',
+          status: 'DONE',
+          summary: 'Local protection active on EV-001, SOL-002, BAT-003, HP-004.',
+          timestamp: makeTimeLabel(new Date()),
+        },
+        {
+          level: 'LEVEL_2',
+          title: 'Level 2 · Essen-Nord Substation',
+          status: 'DONE',
+          summary: 'Feeder FDR-NORTH operating normally at 50.02 Hz.',
+          timestamp: makeTimeLabel(new Date()),
+        },
+        {
+          level: 'LEVEL_3',
+          title: 'Level 3 · Central DSO Command',
+          status: 'DONE',
+          summary: 'Regional grid stable; zero escalated home device events.',
+          timestamp: makeTimeLabel(new Date()),
+        },
+      ],
+    },
+  };
+}
+
 class GridPlatformEngine {
   assets: DerAsset[] = build5000DerFleet();
   feeders: FeederInfo[] = createInitialFeeders();
@@ -974,6 +1306,7 @@ class GridPlatformEngine {
   mitigationControls: MitigationControlState = createInitialMitigationControls();
   analyticsSeries: GridAnalyticsPoint[] = createInitialAnalyticsSeries();
   simulation: SimulationState = createInitialSimulation();
+  customerPortal: CustomerPortalSnapshot = createInitialCustomerPortal();
   auditLogs: AuditLogEntry[] = [
     {
       id: 'AUD-1001',
@@ -1434,6 +1767,7 @@ class GridPlatformEngine {
       'ALL',
     );
 
+    this.syncCustomerPortalOnAttack(incId, cmdId, isDefended);
     this.pushIdleTelemetryPoint();
     return this.getSnapshot(actor);
   }
@@ -1628,6 +1962,7 @@ class GridPlatformEngine {
       simulation: this.simulation,
       auditLogs: this.auditLogs,
       notifications: filteredNotifications,
+      customerPortal: this.customerPortal,
     };
   }
 
@@ -2133,6 +2468,7 @@ class GridPlatformEngine {
     this.mitigationControls = createInitialMitigationControls();
     this.analyticsSeries = createInitialAnalyticsSeries();
     this.simulation = createInitialSimulation();
+    this.customerPortal = createInitialCustomerPortal();
     this.attacksBlockedBase = 2;
     this.anomalies24hBase = 1;
     // Keep only historical baseline incident on reset
@@ -2252,6 +2588,10 @@ class GridPlatformEngine {
       action === 'REJECT' || action === 'QUARANTINE' ? 'BLOCKED' : 'SUCCESS',
       action === 'REJECT' ? 'HIGH' : 'LOW',
     );
+
+    if (cmd.targetAssetId === 'EV-0001' || cmd.id === this.customerPortal.traceability.activeCommandId) {
+      this.syncCustomerPortalOnCommandAction(cmd.id, action, actor);
+    }
 
     return { ok: true, command: cmd };
   }
@@ -2382,6 +2722,9 @@ class GridPlatformEngine {
       'WARNING',
       'HIGH',
     );
+    if (inc.affectedAssetIds.includes('EV-0001') || inc.id === this.customerPortal.traceability.activeIncidentId) {
+      this.syncCustomerPortalOnEscalation(inc.id, actor);
+    }
     return inc;
   }
 
@@ -2527,6 +2870,7 @@ class GridPlatformEngine {
       sub.healthScore = 99;
       sub.frequencyHz = 50.02;
     }
+    this.syncCustomerPortalOnResolution(inc);
   }
 
   public updateMitigationControls(
@@ -2554,6 +2898,547 @@ class GridPlatformEngine {
 
   public markAllNotificationsRead(): void {
     this.notifications = this.notifications.map((n) => ({ ...n, read: true }));
+  }
+
+  private recomputeCustomerHealth(): void {
+    const devices = this.customerPortal.devices;
+    if (devices.length === 0) {
+      this.customerPortal.overallHealthScore = 100;
+      this.customerPortal.overallProtectionStatus = 'PROTECTED';
+      return;
+    }
+    const avg =
+      devices.reduce((sum, d) => sum + d.physicalHealthScore, 0) / devices.length;
+    this.customerPortal.overallHealthScore = Math.round(avg);
+    const hasSecurityBlockOrWarn = devices.some(
+      (d) =>
+        d.cyberSecurityStatus === 'ATTENTION_REQUIRED' ||
+        d.cyberSecurityStatus === 'COMMAND_BLOCKED',
+    );
+    this.customerPortal.overallProtectionStatus = hasSecurityBlockOrWarn
+      ? 'ATTENTION_REQUIRED'
+      : 'PROTECTED';
+  }
+
+  private syncCustomerPortalOnAttack(
+    incId: string,
+    cmdId: string,
+    isDefended: boolean,
+  ): void {
+    const ev = this.customerPortal.devices.find((d) => d.id === 'EV-001');
+    const nowLabel = makeTimeLabel(new Date());
+    if (ev) {
+      ev.cyberSecurityStatus = isDefended ? 'COMMAND_BLOCKED' : 'ATTENTION_REQUIRED';
+      ev.physicalHealthStatus = 'HEALTHY';
+      ev.physicalHealthScore = 99;
+      ev.lastUpdated = isoNow();
+      ev.metrics = {
+        ...ev.metrics,
+        'Charging rate': isDefended ? '7.5 kW (Safely held)' : '22.0 kW (Unprotected spike)',
+        'Requested rate': '22.0 kW (Blocked)',
+        'Ramp rate limit': '0.5 kW/s Enforced',
+      };
+      ev.anomalies = [
+        isDefended
+          ? 'Unusual remote charging boost (7 kW → 22 kW) blocked by Edge Guard. Hardware remains healthy.'
+          : 'Unusual 22 kW charging jump detected on your EV charger.',
+      ];
+      ev.history.unshift({
+        timestamp: isoNow(),
+        event: 'Abnormal remote 22 kW charging request intercepted',
+        outcome: isDefended ? 'Blocked safely at 7.5 kW' : 'Escalated to utility',
+      });
+    }
+
+    this.customerPortal.securityEvents.unshift({
+      id: `CSE-${Date.now().toString().slice(-4)}`,
+      event: isDefended
+        ? 'Unusual EV charging spike (22 kW) blocked automatically'
+        : 'High-rate EV charging jump detected',
+      device: 'EV Charger (EV-001)',
+      deviceId: 'EV-001',
+      status: isDefended ? 'Blocked' : 'Investigating',
+      timestamp: isoNow(),
+      plainSummary: isDefended
+        ? 'An external command tried to raise your EV charging from 7 kW to 22 kW abruptly. GridShield Edge Guard held your charger safe and sent details to Essen-Nord operators.'
+        : 'Abnormal charging command observed on your EV charger and forwarded to grid operators.',
+    });
+    if (this.customerPortal.securityEvents.length > 25) {
+      this.customerPortal.securityEvents.pop();
+    }
+
+    this.customerPortal.alerts.unshift({
+      id: `CAL-${Date.now().toString().slice(-4)}`,
+      category: 'Security',
+      title: 'Abnormal EV Charging Command Stopped',
+      message:
+        'An unexpected command attempted to push EV-001 to 22 kW. GridShield Edge Guard kept your charger at a safe ramp and notified Essen-Nord operators.',
+      deviceId: 'EV-001',
+      severity: 'HIGH',
+      timestamp: isoNow(),
+      read: false,
+      linkedIncidentId: incId,
+    });
+
+    this.customerPortal.traceability = {
+      activeIncidentId: incId,
+      activeCommandId: cmdId,
+      summary: `Coordinated EV setpoint (${cmdId}) on EV-001 / EV-0001 stopped locally and queued at Essen-Nord Substation.`,
+      stages: [
+        {
+          level: 'LEVEL_1',
+          title: 'Level 1 · Home Edge Guard',
+          status: 'DONE',
+          summary: 'EV-001 held sudden 22 kW jump via 0.5 kW/s local safety guard.',
+          timestamp: nowLabel,
+        },
+        {
+          level: 'LEVEL_2',
+          title: 'Level 2 · Essen-Nord Substation',
+          status: 'ACTIVE',
+          summary: `Substation Operator reviewing quarantined ${cmdId} & incident ${incId}.`,
+          timestamp: nowLabel,
+        },
+        {
+          level: 'LEVEL_3',
+          title: 'Level 3 · Central DSO Command',
+          status: 'PENDING',
+          summary: 'Awaiting regional review or coordinated clearance.',
+        },
+      ],
+    };
+    this.recomputeCustomerHealth();
+  }
+
+  private syncCustomerPortalOnCommandAction(
+    commandId: string,
+    action: string,
+    actor: OperatorUser,
+  ): void {
+    const nowLabel = makeTimeLabel(new Date());
+    const ev = this.customerPortal.devices.find((d) => d.id === 'EV-001');
+    const isRejectedOrQuarantined = action === 'REJECT' || action === 'QUARANTINE';
+
+    if (isRejectedOrQuarantined && ev) {
+      ev.cyberSecurityStatus = 'PROTECTED';
+      ev.metrics = {
+        ...ev.metrics,
+        'Charging rate': '7.0 kW',
+        'Requested rate': '7.0 kW',
+      };
+      ev.anomalies = [];
+      ev.history.unshift({
+        timestamp: isoNow(),
+        event: `Local substation verified & rejected ${commandId}`,
+        outcome: 'Device Protected (7.0 kW)',
+      });
+    }
+
+    this.customerPortal.securityEvents.unshift({
+      id: `CSE-${Date.now().toString().slice(-4)}`,
+      event: `Grid operator action (${action.toLowerCase()}) on ${commandId}`,
+      device: 'EV Charger (EV-001)',
+      deviceId: 'EV-001',
+      status: isRejectedOrQuarantined ? 'Blocked' : 'Investigating',
+      timestamp: isoNow(),
+      plainSummary: `${actor.name} (${actor.assignedSubstationName || 'Substation Hub'}) reviewed and applied ${action.toLowerCase()} for the external EV command.`,
+    });
+
+    const stages = this.customerPortal.traceability.stages.map((s) => {
+      if (s.level === 'LEVEL_2') {
+        return {
+          ...s,
+          status: isRejectedOrQuarantined ? ('DONE' as const) : ('ACTIVE' as const),
+          summary: `Essen-Nord Operator applied ${action} on ${commandId}.`,
+          timestamp: nowLabel,
+        };
+      }
+      if (s.level === 'LEVEL_3' && action === 'ESCALATE') {
+        return {
+          ...s,
+          status: 'ACTIVE' as const,
+          summary: 'Escalated to Central DSO Commander for fleet-wide clearance.',
+          timestamp: nowLabel,
+        };
+      }
+      return s;
+    });
+    this.customerPortal.traceability = {
+      ...this.customerPortal.traceability,
+      summary: `Substation Operator acted (${action}) on ${commandId} linked to your EV Charger (EV-001).`,
+      stages,
+    };
+    this.recomputeCustomerHealth();
+  }
+
+  private syncCustomerPortalOnEscalation(incId: string, actor: OperatorUser): void {
+    const nowLabel = makeTimeLabel(new Date());
+    this.customerPortal.traceability = {
+      ...this.customerPortal.traceability,
+      activeIncidentId: incId,
+      summary: `Incident ${incId} escalated from Essen-Nord Substation to Central DSO Command for final clearance.`,
+      stages: [
+        {
+          level: 'LEVEL_1',
+          title: 'Level 1 · Home Edge Guard',
+          status: 'DONE',
+          summary: 'EV-001 remained safely isolated from sudden load surge.',
+          timestamp: nowLabel,
+        },
+        {
+          level: 'LEVEL_2',
+          title: 'Level 2 · Essen-Nord Substation',
+          status: 'DONE',
+          summary: `${actor.name} escalated ${incId} with telemetry proof.`,
+          timestamp: nowLabel,
+        },
+        {
+          level: 'LEVEL_3',
+          title: 'Level 3 · Central DSO Command',
+          status: 'ACTIVE',
+          summary: 'Central Grid Commander reviewing coordinated response plan.',
+          timestamp: nowLabel,
+        },
+      ],
+    };
+  }
+
+  private syncCustomerPortalOnResolution(inc: Incident): void {
+    if (
+      !inc.affectedAssetIds.includes('EV-0001') &&
+      inc.id !== this.customerPortal.traceability.activeIncidentId
+    ) {
+      return;
+    }
+    const nowLabel = makeTimeLabel(new Date());
+    const ev = this.customerPortal.devices.find((d) => d.id === 'EV-001');
+    if (ev) {
+      ev.cyberSecurityStatus = 'PROTECTED';
+      ev.physicalHealthStatus = 'HEALTHY';
+      ev.physicalHealthScore = 99;
+      ev.lastUpdated = isoNow();
+      ev.metrics = {
+        ...ev.metrics,
+        'Charging rate': '7.0 kW',
+        'Requested rate': '7.0 kW',
+        'Ramp rate limit': '0.5 kW/s',
+      };
+      ev.anomalies = [];
+      ev.history.unshift({
+        timestamp: isoNow(),
+        event: 'Coordinated grid clearance completed',
+        outcome: 'Protected · Normal Charging',
+      });
+    }
+
+    this.customerPortal.securityEvents.unshift({
+      id: `CSE-${Date.now().toString().slice(-4)}`,
+      event: 'Grid security event resolved & home charger restored',
+      device: 'EV Charger (EV-001)',
+      deviceId: 'EV-001',
+      status: 'Passed',
+      timestamp: isoNow(),
+      plainSummary:
+        'Regional grid operators closed the abnormal EV command incident and confirmed your EV charger is operating safely.',
+    });
+
+    this.customerPortal.alerts.unshift({
+      id: `CAL-RES-${Date.now().toString().slice(-4)}`,
+      category: 'Protection',
+      title: 'Grid Security Event Resolved — Home Device Protected',
+      message:
+        'Central DSO operators verified and resolved the abnormal EV command wave. Your EV Charger (EV-001) has returned to normal protected charging.',
+      deviceId: 'EV-001',
+      severity: 'LOW',
+      timestamp: isoNow(),
+      read: false,
+      linkedIncidentId: inc.id,
+    });
+
+    this.customerPortal.traceability = {
+      activeIncidentId: null,
+      activeCommandId: null,
+      summary: `Resolved (${inc.id}): End-to-end protection verified from EV-001 through Central DSO Command.`,
+      stages: [
+        {
+          level: 'LEVEL_1',
+          title: 'Level 1 · Home Edge Guard',
+          status: 'DONE',
+          summary: 'EV-001 stayed healthy & safely within 0.5 kW/s ramp limits.',
+          timestamp: nowLabel,
+        },
+        {
+          level: 'LEVEL_2',
+          title: 'Level 2 · Essen-Nord Substation',
+          status: 'DONE',
+          summary: 'Substation proxy quarantined & verified unsafe command.',
+          timestamp: nowLabel,
+        },
+        {
+          level: 'LEVEL_3',
+          title: 'Level 3 · Central DSO Command',
+          status: 'DONE',
+          summary: 'Coordinated mitigation completed; clearance notice sent to your home portal.',
+          timestamp: nowLabel,
+        },
+      ],
+    };
+    this.recomputeCustomerHealth();
+  }
+
+  public triggerCustomerEvAnomalyDemo(actor: OperatorUser): PlatformSnapshot {
+    this.switchScenarioMode('ATTACK_DEFENDED', actor);
+    this.addNotification(
+      'HIGH',
+      'Customer EV-001 Traceability Demo Triggered',
+      'Simulated abnormal 22 kW EV command intercepted on EV-001 / EV-0001 and routed to Essen-Nord Level 2.',
+      '/operator/level-2',
+      'LEVEL_2',
+    );
+    return this.getSnapshot(actor);
+  }
+
+  public addCustomerDevice(
+    payload: {
+      name: string;
+      model: string;
+      category: CustomerDeviceCategory;
+      ratingLabel: string;
+    },
+    actor: OperatorUser,
+  ): CustomerDevice {
+    const prefixMap: Record<CustomerDeviceCategory, string> = {
+      EV_CHARGER: 'EV',
+      SOLAR_INVERTER: 'SOL',
+      HOME_BATTERY: 'BAT',
+      HEAT_PUMP: 'HP',
+    };
+    const nextNum = String(this.customerPortal.devices.length + 5).padStart(3, '0');
+    const id = `${prefixMap[payload.category]}-${nextNum}`;
+    const device: CustomerDevice = {
+      id,
+      linkedGridAssetId: `CUSTOM-${nextNum}`,
+      name: payload.name.trim(),
+      model: payload.model.trim() || 'Smart Home DER',
+      category: payload.category,
+      ratingLabel: payload.ratingLabel.trim() || '5.0 kW',
+      physicalHealthScore: 99,
+      physicalHealthStatus: 'HEALTHY',
+      cyberSecurityStatus: 'PROTECTED',
+      edgeGuardActive: true,
+      commandsVerified: true,
+      rateLimitingActive: true,
+      authWorking: true,
+      firmwareUpToDate: true,
+      communicationStatus: 'CONNECTED',
+      lastUpdated: isoNow(),
+      metrics: {
+        'Current output': payload.ratingLabel.trim() || '5.0 kW',
+        'Edge Guard': 'Active',
+        'Connection': 'mTLS Verified',
+      },
+      anomalies: [],
+      maintenanceRecommendations: ['Device enrolled — no maintenance due'],
+      history: [
+        { timestamp: isoNow(), event: 'Device added to Customer Portal', outcome: 'Protected' },
+      ],
+      telemetrySeries: [
+        { label: '16:00', value: 2.1, baseline: 2.0 },
+        { label: '17:00', value: 2.4, baseline: 2.3 },
+        { label: '18:00', value: 2.5, baseline: 2.4 },
+        { label: '19:00', value: 2.3, baseline: 2.3 },
+        { label: '20:00', value: 2.2, baseline: 2.2 },
+        { label: '21:00', value: 2.4, baseline: 2.3 },
+      ],
+    };
+    this.customerPortal.devices.push(device);
+    this.customerPortal.alerts.unshift({
+      id: `CAL-${Date.now().toString().slice(-4)}`,
+      category: 'Protection',
+      title: `${device.name} Connected & Protected`,
+      message: `${device.id} (${device.ratingLabel}) passed compatibility and Edge Guard checks.`,
+      deviceId: device.id,
+      severity: 'LOW',
+      timestamp: isoNow(),
+      read: false,
+    });
+    this.recomputeCustomerHealth();
+    this.addAudit(
+      { id: actor.id, name: actor.name, role: actor.role },
+      'POLICY',
+      'CUSTOMER_DEVICE_ADDED',
+      `${device.id} (${device.name})`,
+      'UNREGISTERED',
+      'PROTECTED',
+      'SUCCESS',
+      'LOW',
+    );
+    return device;
+  }
+
+  public updateCustomerDevice(
+    deviceId: string,
+    patch: { name?: string; model?: string; ratingLabel?: string },
+    actor: OperatorUser,
+  ): CustomerDevice | null {
+    const dev = this.customerPortal.devices.find((d) => d.id === deviceId);
+    if (!dev) return null;
+    if (patch.name) dev.name = patch.name.trim();
+    if (patch.model) dev.model = patch.model.trim();
+    if (patch.ratingLabel) dev.ratingLabel = patch.ratingLabel.trim();
+    dev.lastUpdated = isoNow();
+    dev.history.unshift({
+      timestamp: isoNow(),
+      event: 'Device profile updated by homeowner',
+      outcome: 'Saved',
+    });
+    this.addAudit(
+      { id: actor.id, name: actor.name, role: actor.role },
+      'POLICY',
+      'CUSTOMER_DEVICE_UPDATED',
+      dev.id,
+      'ACTIVE',
+      'UPDATED',
+      'SUCCESS',
+      'LOW',
+    );
+    return dev;
+  }
+
+  public removeCustomerDevice(deviceId: string, actor: OperatorUser): boolean {
+    const idx = this.customerPortal.devices.findIndex((d) => d.id === deviceId);
+    if (idx === -1) return false;
+    const [removed] = this.customerPortal.devices.splice(idx, 1);
+    this.recomputeCustomerHealth();
+    this.addAudit(
+      { id: actor.id, name: actor.name, role: actor.role },
+      'POLICY',
+      'CUSTOMER_DEVICE_REMOVED',
+      removed.id,
+      'CONNECTED',
+      'REMOVED',
+      'SUCCESS',
+      'LOW',
+    );
+    return true;
+  }
+
+  public testCustomerDeviceConnectivity(
+    deviceId: string,
+    actor: OperatorUser,
+  ): CustomerDevice | null {
+    const dev = this.customerPortal.devices.find((d) => d.id === deviceId);
+    if (!dev) return null;
+    dev.communicationStatus = 'CONNECTED';
+    dev.edgeGuardActive = true;
+    dev.commandsVerified = true;
+    dev.authWorking = true;
+    dev.lastUpdated = isoNow();
+    dev.history.unshift({
+      timestamp: isoNow(),
+      event: 'Homeowner connectivity & Edge Guard check',
+      outcome: 'Passed (22 ms RTT · Verified)',
+    });
+    this.addAudit(
+      { id: actor.id, name: actor.name, role: actor.role },
+      'POLICY',
+      'CUSTOMER_CONNECTIVITY_TEST',
+      dev.id,
+      'CHECKED',
+      'CONNECTED',
+      'SUCCESS',
+      'LOW',
+    );
+    return dev;
+  }
+
+  public markCustomerAlertRead(alertId: string): void {
+    this.customerPortal.alerts = this.customerPortal.alerts.map((a) =>
+      a.id === alertId ? { ...a, read: true } : a,
+    );
+  }
+
+  public markAllCustomerAlertsRead(): void {
+    this.customerPortal.alerts = this.customerPortal.alerts.map((a) => ({
+      ...a,
+      read: true,
+    }));
+  }
+
+  public updateCustomerNotificationPrefs(
+    patch: Partial<CustomerPortalSnapshot['notificationPrefs']>,
+  ): CustomerPortalSnapshot['notificationPrefs'] {
+    this.customerPortal.notificationPrefs = {
+      ...this.customerPortal.notificationPrefs,
+      ...patch,
+    };
+    return this.customerPortal.notificationPrefs;
+  }
+
+  public updateCustomerPrivacy(
+    patch: Partial<
+      Pick<
+        CustomerPortalSnapshot['privacy'],
+        'shareAggregatedTelemetry' | 'shareFlexibilitySignals' | 'localProcessingOnly' | 'anonymizedDsoFeed'
+      >
+    >,
+    actor: OperatorUser,
+  ): CustomerPortalSnapshot['privacy'] {
+    this.customerPortal.privacy = {
+      ...this.customerPortal.privacy,
+      ...patch,
+      consentHistory: [
+        {
+          timestamp: isoNow(),
+          action: 'Preferences Updated',
+          detail: `Updated data sharing controls by ${actor.name}.`,
+        },
+        ...this.customerPortal.privacy.consentHistory,
+      ].slice(0, 15),
+    };
+    return this.customerPortal.privacy;
+  }
+
+  public requestCustomerDeviceDisconnect(
+    deviceId: string,
+    actor: OperatorUser,
+  ): CustomerDevice | null {
+    const dev = this.customerPortal.devices.find((d) => d.id === deviceId);
+    if (!dev) return null;
+    dev.communicationStatus = 'DISCONNECTED';
+    dev.edgeGuardActive = false;
+    dev.lastUpdated = isoNow();
+    dev.history.unshift({
+      timestamp: isoNow(),
+      event: 'Homeowner requested privacy disconnect',
+      outcome: 'Disconnected from flexibility sharing',
+    });
+    this.customerPortal.privacy.consentHistory.unshift({
+      timestamp: isoNow(),
+      action: 'Device Disconnect Requested',
+      detail: `${dev.name} (${dev.id}) paused from remote grid signals.`,
+    });
+    this.customerPortal.alerts.unshift({
+      id: `CAL-${Date.now().toString().slice(-4)}`,
+      category: 'Connectivity',
+      title: `${dev.name} Disconnected by Request`,
+      message: `${dev.id} remote signal link paused under Privacy & Consent controls.`,
+      deviceId: dev.id,
+      severity: 'MEDIUM',
+      timestamp: isoNow(),
+      read: false,
+    });
+    this.addAudit(
+      { id: actor.id, name: actor.name, role: actor.role },
+      'POLICY',
+      'CUSTOMER_DISCONNECT_REQUEST',
+      dev.id,
+      'CONNECTED',
+      'DISCONNECTED',
+      'SUCCESS',
+      'LOW',
+    );
+    return dev;
   }
 }
 

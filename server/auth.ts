@@ -49,6 +49,16 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     assignedSubstationId: null,
     assignedSubstationName: null,
   },
+  {
+    id: 'CUST-HOME-01',
+    name: 'Hannah Lindner',
+    email: 'customer@eon-gridshield.demo',
+    password: 'customer-portal-password',
+    role: 'CUSTOMER',
+    title: 'Smart Home Energy Customer (Essen-Nord)',
+    assignedSubstationId: null,
+    assignedSubstationName: 'Home Feeder · SUB-ESSEN-01',
+  },
 ];
 
 export function stripPassword(acc: DemoAccount): OperatorUser {

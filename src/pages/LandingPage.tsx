@@ -145,6 +145,12 @@ export const LandingPage: React.FC = () => {
               {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
             <Link
+              to="/portal"
+              className="hidden whitespace-nowrap rounded-full border border-[var(--gs-border)] bg-[var(--gs-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--gs-text-secondary)] transition-colors hover:bg-[var(--gs-surface-muted)] hover:text-[var(--gs-text)] lg:inline-flex"
+            >
+              Customer Portal
+            </Link>
+            <Link
               to="/login"
               className="hidden whitespace-nowrap rounded-full border border-[var(--gs-border-strong)] bg-[var(--gs-surface)] px-4 py-2 text-xs font-semibold text-[var(--gs-text)] transition-colors hover:bg-[var(--gs-surface-muted)] sm:inline-flex"
             >
@@ -195,11 +201,17 @@ export const LandingPage: React.FC = () => {
                 <ArrowRight className="h-4 w-4 stroke-[2.5]" />
               </span>
             </Link>
-            <a
-              href="#architecture"
+            <Link
+              to="/portal"
               className="inline-flex items-center gap-2 rounded-full border border-[var(--gs-border-strong)] bg-[var(--gs-surface)] px-6 py-3 text-sm font-semibold text-[var(--gs-text)] transition-colors hover:bg-[var(--gs-surface-muted)]"
             >
-              Explore 3-Layer Architecture
+              Open Customer Energy Portal
+            </Link>
+            <a
+              href="#architecture"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--gs-border)] bg-transparent px-5 py-3 text-sm font-medium text-[var(--gs-text-secondary)] transition-colors hover:text-[var(--gs-text)]"
+            >
+              3-Layer Architecture
             </a>
           </div>
 

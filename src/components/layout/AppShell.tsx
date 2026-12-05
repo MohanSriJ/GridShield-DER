@@ -7,6 +7,7 @@ import {
   FileBarChart2,
   FlaskConical,
   Globe2,
+  Home,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -150,6 +151,19 @@ export const AppShell: React.FC<{
             );
           })}
           <div className="mx-0.5 h-4 w-px bg-[var(--gs-border)]" />
+          <NavLink
+            to="/portal"
+            className={({ isActive }) =>
+              `inline-flex whitespace-nowrap items-center gap-1 rounded px-2 py-1.5 font-mono text-[11px] font-semibold transition-colors ${
+                isActive
+                  ? 'bg-[#0A0B0E] text-[#99EA48]'
+                  : 'text-[var(--gs-text-secondary)] hover:bg-[var(--gs-surface-muted)]'
+              }`
+            }
+            title="Level 1 Customer Energy Portal"
+          >
+            <Home className="h-3 w-3" /> L1
+          </NavLink>
           <NavLink
             to="/operator/level-2"
             className={({ isActive }) =>

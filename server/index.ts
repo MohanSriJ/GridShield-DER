@@ -12,7 +12,19 @@ import {
   type AuthedRequest,
 } from './auth.ts';
 import { gridEngine } from './engine/gridState.ts';
-import type { IncidentStatus, ScenarioMode, SimulationScenario } from '../shared/types.ts';
+import type {
+  CustomerDeviceCategory,
+  IncidentStatus,
+  ScenarioMode,
+  SimulationScenario,
+} from '../shared/types.ts';
+
+function getCustomerActor(req: AuthedRequest) {
+  return (
+    req.user ||
+    stripPassword(DEMO_ACCOUNTS.find((a) => a.role === 'CUSTOMER') || DEMO_ACCOUNTS[3])
+  );
+}
 
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
@@ -459,6 +471,108 @@ app.post('/api/system/reset', (_req, res) => {
 app.post('/api/notifications/read-all', (_req, res) => {
   gridEngine.markAllNotificationsRead();
   res.json({ ok: true, snapshot: gridEngine.getSnapshot() });
+});
+
+// Customer Portal (Level 1) API Routes
+app.get('/api/portal', (req: AuthedRequest, res) => {
+  res.json({ customerPortal: gridEngine.customerPortal, snapshot: gridEngine.getSnapshot(req.user) });
+});
+
+app.post('/api/portal/trigger-ev-anomaly', (req: AuthedRequest, res) => {
+  const snapshot = gridEngine.triggerCustomerEvAnomalyDemo(getCustomerActor(req));
+  res.json({ snapshot });
+});
+
+app.post('/api/portal/devices', (req: AuthedRequest, res) => {
+  const { name, model, category, ratingLabel } = req.body as {
+    name?: string;
+    model?: string;
+    category?: CustomerDeviceCategory;
+    ratingLabel?: string;
+  };
+  if (!name || !category) {
+    res.status(400).json({ error: 'Device name and category are required.' });
+    return;
+  }
+  const device = gridEngine.addCustomerDevice(
+    {
+      name,
+      model: model || 'Smart Home DER',
+      category,
+      ratingLabel: ratingLabel || '5.0 kW',
+    },
+    getCustomerActor(req),
+  );
+  res.json({ device, snapshot: gridEngine.getSnapshot(req.user) });
+});
+
+app.patch('/api/portal/devices/:deviceId', (req: AuthedRequest, res) => {
+  const device = gridEngine.updateCustomerDevice(
+    String(req.params.deviceId),
+    req.body || {},
+    getCustomerActor(req),
+  );
+  if (!device) {
+    res.status(404).json({ error: `Device ${req.params.deviceId} not found.` });
+    return;
+  }
+  res.json({ device, snapshot: gridEngine.getSnapshot(req.user) });
+});
+
+app.delete('/api/portal/devices/:deviceId', (req: AuthedRequest, res) => {
+  const removed = gridEngine.removeCustomerDevice(
+    String(req.params.deviceId),
+    getCustomerActor(req),
+  );
+  if (!removed) {
+    res.status(404).json({ error: `Device ${req.params.deviceId} not found.` });
+    return;
+  }
+  res.json({ ok: true, snapshot: gridEngine.getSnapshot(req.user) });
+});
+
+app.post('/api/portal/devices/:deviceId/test', (req: AuthedRequest, res) => {
+  const device = gridEngine.testCustomerDeviceConnectivity(
+    String(req.params.deviceId),
+    getCustomerActor(req),
+  );
+  if (!device) {
+    res.status(404).json({ error: `Device ${req.params.deviceId} not found.` });
+    return;
+  }
+  res.json({ device, snapshot: gridEngine.getSnapshot(req.user) });
+});
+
+app.post('/api/portal/devices/:deviceId/disconnect-request', (req: AuthedRequest, res) => {
+  const device = gridEngine.requestCustomerDeviceDisconnect(
+    String(req.params.deviceId),
+    getCustomerActor(req),
+  );
+  if (!device) {
+    res.status(404).json({ error: `Device ${req.params.deviceId} not found.` });
+    return;
+  }
+  res.json({ device, snapshot: gridEngine.getSnapshot(req.user) });
+});
+
+app.post('/api/portal/alerts/read-all', (req: AuthedRequest, res) => {
+  gridEngine.markAllCustomerAlertsRead();
+  res.json({ ok: true, snapshot: gridEngine.getSnapshot(req.user) });
+});
+
+app.post('/api/portal/alerts/:alertId/read', (req: AuthedRequest, res) => {
+  gridEngine.markCustomerAlertRead(String(req.params.alertId));
+  res.json({ ok: true, snapshot: gridEngine.getSnapshot(req.user) });
+});
+
+app.post('/api/portal/preferences', (req: AuthedRequest, res) => {
+  const prefs = gridEngine.updateCustomerNotificationPrefs(req.body || {});
+  res.json({ notificationPrefs: prefs, snapshot: gridEngine.getSnapshot(req.user) });
+});
+
+app.post('/api/portal/privacy', (req: AuthedRequest, res) => {
+  const privacy = gridEngine.updateCustomerPrivacy(req.body || {}, getCustomerActor(req));
+  res.json({ privacy, snapshot: gridEngine.getSnapshot(req.user) });
 });
 
 const distDir = path.resolve(process.cwd(), 'dist');

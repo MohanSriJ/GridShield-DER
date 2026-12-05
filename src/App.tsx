@@ -13,6 +13,16 @@ import { Level3OperatorPage } from './pages/Level3OperatorPage';
 import { SimulationPage } from './pages/SimulationPage';
 import { MitigationPage } from './pages/MitigationPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { PortalHomePage } from './pages/portal/PortalHomePage';
+import { PortalDevicePage } from './pages/portal/PortalDevicePage';
+import { PortalSecurityPage } from './pages/portal/PortalSecurityPage';
+import { PortalAssistantPage } from './pages/portal/PortalAssistantPage';
+import { PortalAnalyticsPage } from './pages/portal/PortalAnalyticsPage';
+import { PortalAlertsPage } from './pages/portal/PortalAlertsPage';
+import { PortalRewardsPage } from './pages/portal/PortalRewardsPage';
+import { PortalPrivacyPage } from './pages/portal/PortalPrivacyPage';
+import { PortalManagePage } from './pages/portal/PortalManagePage';
+import { PortalProfilePage } from './pages/portal/PortalProfilePage';
 
 export const App: React.FC = () => {
   return (
@@ -33,6 +43,16 @@ export const App: React.FC = () => {
             <Route path="/simulation" element={<SimulationPage />} />
             <Route path="/mitigation" element={<MitigationPage />} />
             <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/portal" element={<PortalHomePage />} />
+            <Route path="/portal/devices/:deviceId" element={<PortalDevicePage />} />
+            <Route path="/portal/security" element={<PortalSecurityPage />} />
+            <Route path="/portal/assistant" element={<PortalAssistantPage />} />
+            <Route path="/portal/analytics" element={<PortalAnalyticsPage />} />
+            <Route path="/portal/alerts" element={<PortalAlertsPage />} />
+            <Route path="/portal/rewards" element={<PortalRewardsPage />} />
+            <Route path="/portal/privacy" element={<PortalPrivacyPage />} />
+            <Route path="/portal/manage" element={<PortalManagePage />} />
+            <Route path="/portal/profile" element={<PortalProfilePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>

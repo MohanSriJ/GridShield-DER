@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type {
+  CustomerDeviceCategory,
+  CustomerPortalSnapshot,
   IncidentStatus,
   MitigationControlState,
   OperatorUser,
@@ -80,6 +82,33 @@ interface PlatformContextValue {
   approveMitigationPlan: (planId: string, notes?: string) => Promise<{ ok: boolean; error?: string }>;
   updateMitigationControls: (patch: Partial<MitigationControlState>) => Promise<{ ok: boolean; error?: string }>;
   markAllNotificationsRead: () => Promise<void>;
+  triggerCustomerEvDemo: () => Promise<void>;
+  addCustomerDevice: (payload: {
+    name: string;
+    model: string;
+    category: CustomerDeviceCategory;
+    ratingLabel: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  updateCustomerDevice: (
+    deviceId: string,
+    patch: { name?: string; model?: string; ratingLabel?: string },
+  ) => Promise<{ ok: boolean; error?: string }>;
+  removeCustomerDevice: (deviceId: string) => Promise<{ ok: boolean; error?: string }>;
+  testCustomerDevice: (deviceId: string) => Promise<{ ok: boolean; error?: string }>;
+  markCustomerAlertRead: (alertId: string) => Promise<void>;
+  markAllCustomerAlertsRead: () => Promise<void>;
+  updateCustomerPrefs: (
+    patch: Partial<CustomerPortalSnapshot['notificationPrefs']>,
+  ) => Promise<void>;
+  updateCustomerPrivacy: (
+    patch: Partial<
+      Pick<
+        CustomerPortalSnapshot['privacy'],
+        'shareAggregatedTelemetry' | 'shareFlexibilitySignals' | 'localProcessingOnly' | 'anonymizedDsoFeed'
+      >
+    >,
+  ) => Promise<void>;
+  requestDeviceDisconnect: (deviceId: string) => Promise<void>;
 }
 
 const PlatformContext = createContext<PlatformContextValue | null>(null);
@@ -477,6 +506,139 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (res.ok) setSnapshot(((await res.json()) as { snapshot: PlatformSnapshot }).snapshot);
   }, [apiFetch]);
 
+  const triggerCustomerEvDemo = useCallback(async () => {
+    const res = await apiFetch('/api/portal/trigger-ev-anomaly', { method: 'POST' });
+    if (res.ok) {
+      setSnapshot(((await res.json()) as { snapshot: PlatformSnapshot }).snapshot);
+      pushToast({
+        type: 'warning',
+        title: 'Unusual EV Request Stopped',
+        detail: 'Edge Guard held EV-001 safe & forwarded alert to Essen-Nord operators.',
+      });
+    }
+  }, [apiFetch, pushToast]);
+
+  const addCustomerDevice = useCallback(
+    async (payload: {
+      name: string;
+      model: string;
+      category: CustomerDeviceCategory;
+      ratingLabel: string;
+    }) => {
+      const res = await apiFetch('/api/portal/devices', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { snapshot?: PlatformSnapshot; error?: string };
+      if (!res.ok) {
+        pushToast({ type: 'error', title: 'Could not add device', detail: data.error });
+        return { ok: false, error: data.error };
+      }
+      if (data.snapshot) setSnapshot(data.snapshot);
+      pushToast({ type: 'success', title: 'Device Added', detail: `${payload.name} is now protected by GridShield.` });
+      return { ok: true };
+    },
+    [apiFetch, pushToast],
+  );
+
+  const updateCustomerDevice = useCallback(
+    async (deviceId: string, patch: { name?: string; model?: string; ratingLabel?: string }) => {
+      const res = await apiFetch(`/api/portal/devices/${deviceId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json()) as { snapshot?: PlatformSnapshot; error?: string };
+      if (!res.ok) return { ok: false, error: data.error };
+      if (data.snapshot) setSnapshot(data.snapshot);
+      pushToast({ type: 'success', title: 'Device Updated', detail: `${deviceId} details saved.` });
+      return { ok: true };
+    },
+    [apiFetch, pushToast],
+  );
+
+  const removeCustomerDevice = useCallback(
+    async (deviceId: string) => {
+      const res = await apiFetch(`/api/portal/devices/${deviceId}`, { method: 'DELETE' });
+      const data = (await res.json()) as { snapshot?: PlatformSnapshot; error?: string };
+      if (!res.ok) return { ok: false, error: data.error };
+      if (data.snapshot) setSnapshot(data.snapshot);
+      pushToast({ type: 'info', title: 'Device Removed', detail: `${deviceId} removed from your portal.` });
+      return { ok: true };
+    },
+    [apiFetch, pushToast],
+  );
+
+  const testCustomerDevice = useCallback(
+    async (deviceId: string) => {
+      const res = await apiFetch(`/api/portal/devices/${deviceId}/test`, { method: 'POST' });
+      const data = (await res.json()) as { snapshot?: PlatformSnapshot; error?: string };
+      if (!res.ok) return { ok: false, error: data.error };
+      if (data.snapshot) setSnapshot(data.snapshot);
+      pushToast({ type: 'success', title: 'Connection Healthy', detail: `${deviceId} Edge Guard & link verified.` });
+      return { ok: true };
+    },
+    [apiFetch, pushToast],
+  );
+
+  const markCustomerAlertRead = useCallback(
+    async (alertId: string) => {
+      const res = await apiFetch(`/api/portal/alerts/${alertId}/read`, { method: 'POST' });
+      if (res.ok) setSnapshot(((await res.json()) as { snapshot: PlatformSnapshot }).snapshot);
+    },
+    [apiFetch],
+  );
+
+  const markAllCustomerAlertsRead = useCallback(async () => {
+    const res = await apiFetch('/api/portal/alerts/read-all', { method: 'POST' });
+    if (res.ok) setSnapshot(((await res.json()) as { snapshot: PlatformSnapshot }).snapshot);
+  }, [apiFetch]);
+
+  const updateCustomerPrefs = useCallback(
+    async (patch: Partial<CustomerPortalSnapshot['notificationPrefs']>) => {
+      const res = await apiFetch('/api/portal/preferences', {
+        method: 'POST',
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        setSnapshot(((await res.json()) as { snapshot: PlatformSnapshot }).snapshot);
+        pushToast({ type: 'success', title: 'Notification Preferences Saved' });
+      }
+    },
+    [apiFetch, pushToast],
+  );
+
+  const updateCustomerPrivacy = useCallback(
+    async (
+      patch: Partial<
+        Pick<
+          CustomerPortalSnapshot['privacy'],
+          'shareAggregatedTelemetry' | 'shareFlexibilitySignals' | 'localProcessingOnly' | 'anonymizedDsoFeed'
+        >
+      >,
+    ) => {
+      const res = await apiFetch('/api/portal/privacy', {
+        method: 'POST',
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        setSnapshot(((await res.json()) as { snapshot: PlatformSnapshot }).snapshot);
+        pushToast({ type: 'success', title: 'Privacy & Consent Updated' });
+      }
+    },
+    [apiFetch, pushToast],
+  );
+
+  const requestDeviceDisconnect = useCallback(
+    async (deviceId: string) => {
+      const res = await apiFetch(`/api/portal/devices/${deviceId}/disconnect-request`, { method: 'POST' });
+      if (res.ok) {
+        setSnapshot(((await res.json()) as { snapshot: PlatformSnapshot }).snapshot);
+        pushToast({ type: 'warning', title: 'Disconnect Requested', detail: `${deviceId} flexibility signal paused.` });
+      }
+    },
+    [apiFetch, pushToast],
+  );
+
   return (
     <PlatformContext.Provider
       value={{
@@ -508,6 +670,16 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         approveMitigationPlan,
         updateMitigationControls,
         markAllNotificationsRead,
+        triggerCustomerEvDemo,
+        addCustomerDevice,
+        updateCustomerDevice,
+        removeCustomerDevice,
+        testCustomerDevice,
+        markCustomerAlertRead,
+        markAllCustomerAlertsRead,
+        updateCustomerPrefs,
+        updateCustomerPrivacy,
+        requestDeviceDisconnect,
       }}
     >
       {children}

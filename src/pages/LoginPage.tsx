@@ -12,6 +12,7 @@ export const LoginPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   const routeForRole = (role: string) => {
+    if (role === 'CUSTOMER') return '/portal';
     if (role === 'LEVEL_2') return '/operator/level-2';
     if (role === 'LEVEL_3') return '/operator/level-3';
     return '/dashboard';
