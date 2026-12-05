@@ -7,7 +7,7 @@
     "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "node --experimental-strip-types server/index.ts",
     "dev:client": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/build-api.mjs",
     "preview": "vite preview",
     "start": "node --experimental-strip-types server/index.ts"
   },

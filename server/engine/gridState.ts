@@ -1355,14 +1355,17 @@ class GridPlatformEngine {
   private anomalies24hBase = 1;
 
   constructor() {
-    setInterval(() => {
-      if (
-        this.simulation.status !== 'RUNNING' &&
-        this.simulation.telemetryStreamState === 'LIVE'
-      ) {
-        this.pushIdleTelemetryPoint();
-      }
-    }, 2000);
+    if (process.env.VERCEL !== '1') {
+      const t = setInterval(() => {
+        if (
+          this.simulation.status !== 'RUNNING' &&
+          this.simulation.telemetryStreamState === 'LIVE'
+        ) {
+          this.pushIdleTelemetryPoint();
+        }
+      }, 2000);
+      t.unref?.();
+    }
   }
 
   private addAudit(
